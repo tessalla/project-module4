@@ -53,21 +53,21 @@ jobs:
       # snyk image provides snyk CLI pre-installed
       # but it does not matter since we are using ths snyk orb
       # - image: snyk/snyk-cli:docker
-      - image: cimg/node:16.10
-    environment:
-      IMAGE_NAME: thinkdaniel/test-repository
+      - image: cimg/openjdk:21.0
+    # environment:
+    #   IMAGE_NAME: $DOCKER_REPO
     steps:
       - checkout
       - setup_remote_docker
-      - run: docker build -t $IMAGE_NAME .
+      - run: docker build -t $DOCKER_REPO .
       - snyk/scan:
-          docker-image-name: $IMAGE_NAME
+          docker-image-name: $DOCKER_REPO
           # additional-arguments: --severity-threshold=critical
 
   # Snyk Static Application Security Testing (code scan)
   snyk_sast:
     docker:
-      - image: cimg/node:16.10
+      - image: cimg/openjdk:21.0
     steps:
       - checkout
       - snyk/scan:
@@ -141,10 +141,16 @@ jobs:
 workflows:
   ci_develop:
     jobs:
-      - test
+      - test:
+          filters:
+            branches:
+              only: develop
       - build:
           requires:
             - test
+          filters:
+            branches:
+              only: develop
       - snyk_sca_container:
           requires:
             - build
@@ -166,11 +172,16 @@ workflows:
   
   ci_cd_release:
     jobs:
-      - test
+      - test:
+          filters:
+            branches:
+              only: release
       - build:
           requires:
             - test
-
+          filters:
+            branches:
+              only: release
       - snyk_sca_container:
           requires:
             - build
